@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
 
-  const RE_ACORDE = /^[A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M|\d|\+|-|°|ø|\(|\))*(?:\/[A-G][#b]?)?$/;
+  const RE_ACORDE = /^[A-G][#b]?(?:maj|min|dim|aug|sus|add|ADD|Add|MAJ|SUS|m|M|\d|\+|-|°|ø|\(|\))*(?:\/[A-G][#b]?)?$/;
   const RE_SECCION = /^\s*\[?\s*(intro|verso|estrofa|coro|pre-?coro|precoro|puente|final|outro|interludio|instrumental|solo|tag|vamp)\b[^\]\[]*\]?\s*:?\s*$/i;
   // Notación latina del ministerio: "+" o "M" mayor y "-" o "m" menor (do- = Cm, SIB+ = Bb, SOL+ = G, re7 = D7).
   const LATINAS = { do: "C", re: "D", mi: "E", fa: "F", sol: "G", la: "A", si: "B" };
@@ -141,20 +141,23 @@
      y sin acomodar, para que se vea igual que el original. Se usa cuando la letra no tiene acordes [G]. */
   const DELIM = /([\/()|*\-–—:,.]+)/, SEP = /^[\/()|*\-–—:,.]+$/, REPETIDO = /^([A-G])\1+$|^[A-G][#b]?dis$/;
   const partes = (tok) => (esAcorde(tok) ? [tok] : tok.split(DELIM));      // "do-" (do menor) es un solo acorde
+  // Avisos para los músicos que van en la misma línea que los acordes (lacuerda): no la vuelven letra
+  const AVISOS = /^(?:intro|outro|cortes?|todos|punteo|intervalo|solo|piano|guitarra|bajo|bater[ií]a|final|fin|pausa|subida|de|en|el)$/i;
   function esLineaArriba(l) {
     if (l.includes("[")) return false;
     // "(Interludio 1)", "(Salida)": nota entre paréntesis al lado de los acordes, no cuenta
     const t = l.replace(/\((?:[^)]*\s)?[A-Za-zÁÉÍÓÚáéíóú][a-záéíóú]{3,}[^)]*\)/g, " ").trim().split(/\s+/).filter(Boolean);
-    let acordes = 0;
+    let acordes = 0, avisos = 0;
     for (const tok of t) {
       if (/^[A-Za-zÁÉÍÓÚáéíóú]+\d*(?:\(\d*x\d*\))?:$/i.test(tok)) continue;  // "Intro:", "Metales:", "INTRO1:", "INTERLUDIO(2x):"
       for (const p of partes(tok)) {
-        if (!p || SEP.test(p) || /^x?\d+x?$/i.test(p)) continue;          // separadores, "x2", "2x"
-        if (!esAcorde(p) && !REPETIDO.test(p)) return false;                // "GG" = dos golpes de G
-        acordes++;
+        if (!p || SEP.test(p) || /^x?\d+x?$/i.test(p)) continue;          // separadores, "x2", "2x", "X5"
+        if (esAcorde(p) || REPETIDO.test(p)) { acordes++; continue; }       // "GG" = dos golpes de G
+        if (AVISOS.test(p)) { avisos++; continue; }                          // "TODOS Bb Bb", "corte G X5 PAUSA"
+        return false;
       }
     }
-    return acordes > 0;
+    return acordes > 0 && acordes >= avisos;
   }
   const esArriba = (letra) => !!letra && !/\[[^\]]+\]/.test(letra) && letra.split("\n").some(esLineaArriba);
   // Transpone una línea de acordes sin mover las columnas (si un acorde crece, empuja solo lo que sigue)
