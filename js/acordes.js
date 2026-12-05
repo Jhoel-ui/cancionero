@@ -143,10 +143,11 @@
   const partes = (tok) => (esAcorde(tok) ? [tok] : tok.split(DELIM));      // "do-" (do menor) es un solo acorde
   function esLineaArriba(l) {
     if (l.includes("[")) return false;
-    const t = l.trim().split(/\s+/).filter(Boolean);
+    // "(Interludio 1)", "(Salida)": nota entre paréntesis al lado de los acordes, no cuenta
+    const t = l.replace(/\((?:[^)]*\s)?[A-Za-zÁÉÍÓÚáéíóú][a-záéíóú]{3,}[^)]*\)/g, " ").trim().split(/\s+/).filter(Boolean);
     let acordes = 0;
     for (const tok of t) {
-      if (/^[A-Za-zÁÉÍÓÚáéíóú]+:$/.test(tok)) continue;                     // "Intro:", "Metales:"
+      if (/^[A-Za-zÁÉÍÓÚáéíóú]+\d*(?:\(\d*x\d*\))?:$/i.test(tok)) continue;  // "Intro:", "Metales:", "INTRO1:", "INTERLUDIO(2x):"
       for (const p of partes(tok)) {
         if (!p || SEP.test(p) || /^x?\d+x?$/i.test(p)) continue;          // separadores, "x2", "2x"
         if (!esAcorde(p) && !REPETIDO.test(p)) return false;                // "GG" = dos golpes de G
