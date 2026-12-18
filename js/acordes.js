@@ -140,7 +140,8 @@
   /* "Acordes arriba" tal cual vienen de la foto o el PDF: la línea de acordes encima de la letra, en ancho fijo
      y sin acomodar, para que se vea igual que el original. Se usa cuando la letra no tiene acordes [G]. */
   const DELIM = /([\/()|*\-–—:,.]+)/, SEP = /^[\/()|*\-–—:,.]+$/, REPETIDO = /^([A-G])\1+$|^[A-G][#b]?dis$/;
-  const partes = (tok) => (esAcorde(tok) ? [tok] : tok.split(DELIM));      // "do-" (do menor) es un solo acorde
+  // "do-" (do menor) es un solo acorde; "E-B-A(add2)-B": el acorde con paréntesis queda entero
+  const partes = (tok) => (esAcorde(tok) ? [tok] : tok.split(/([\/|*\-–—:,.]+)/).flatMap((p) => (!p || esAcorde(p) ? [p] : p.split(DELIM))));
   // Avisos para los músicos que van en la misma línea que los acordes (lacuerda): no la vuelven letra
   const AVISOS = /^(?:intro|outro|cortes?|todos|punteo|intervalo|solo|piano|guitarra|bajo|bater[ií]a|final|fin|pausa|subida|de|en|el)$/i;
   function esLineaArriba(l) {
